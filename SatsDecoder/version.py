@@ -5,4 +5,4 @@
 #
 #  SPDX-License-Identifier: MIT
 
-__version__ = '0.3.999-sourced'
+__version__ = '0.4.999-sourced'
