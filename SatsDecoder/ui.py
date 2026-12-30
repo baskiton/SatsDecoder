@@ -986,7 +986,9 @@ class DecoderFrame(ttk.Frame):
                 self.show_warn(message='%s: Connection lost' % self.name)
             return 1
 
-        return self.feed(frame, force=1, t=t)
+        if self.feed(frame, force=1, t=t):
+            return 1
+        self.fill_data(fully=1)
 
     def feed(self, frame, t=None, store_tlm=1, force=0):
         try:

@@ -18,12 +18,12 @@ import tkinter as tk
 from tkinter import ttk, font, messagebox
 
 import construct
-import matplotlib.pyplot as plt
 import matplotlib.dates as mdates
 import numpy as np
 import PIL
 import PIL.Image
 
+from matplotlib.figure import Figure
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 
 
@@ -192,13 +192,13 @@ class TlmPlotFrame(ttk.Frame):
         self.plot_frame.bind('<Configure>', self._on_frame_configure)
         self.canvas.bind('<Configure>', self._on_canvas_configure)
 
-        self.fig, self.ax = plt.subplots(
-            groups_cnt, 1,
-            sharex=True,
+        self.fig = Figure(
             figsize=(10, fig_height),
             dpi=dpi,
             constrained_layout=True,
         )
+        self.ax = self.fig.subplots(groups_cnt, 1, sharex=True)
+
         if hasattr(self.fig, 'set_layout_engine'):
             self.fig.set_layout_engine('constrained', h_pad=0.1, w_pad=0.1)
         else:
