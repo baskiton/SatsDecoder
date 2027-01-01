@@ -394,8 +394,6 @@ class GeoscanImageReceiver(ImageReceiver):
                         img.has_soi = 1
                     x = off - img.base_offset
                 off = x
-                if x < img.first_data_offset:
-                    img.first_data_offset = x
 
                 x = data.data[:data.dlen - 6]
                 img.push_data(off, x)
@@ -446,8 +444,6 @@ class GeoscanImageReceiver(ImageReceiver):
                 img.has_starter = 1
                 img.base_offset = off
                 img.first_data_offset = off = 0
-            if off < img.first_data_offset:
-                img.first_data_offset = off
 
             img.push_data(off, data.data)
 

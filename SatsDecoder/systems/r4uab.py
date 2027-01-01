@@ -94,8 +94,6 @@ class R4uabImageReceiver(ImageReceiver):
             img = self.get_image(force, t=t, ptype_variant=packet.ptype_variant)
             with img.lock:
                 img.push_data(off, packet.payload.data[:self.DATA_LEN])
-                if off < img.first_data_offset:
-                    img.first_data_offset = off
 
         elif packet.ptype == FILETRANSFER_FILESIZE:
             force = self.transfer_id_process(transfer_id, packet.ptype_variant)

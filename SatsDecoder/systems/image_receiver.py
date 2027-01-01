@@ -87,6 +87,8 @@ class Image:
         f.seek(off)
         f.write(data)
         # f.flush()
+        if off < self.first_data_offset:
+            self.first_data_offset = off
 
     def rebase_offset(self, off=None):
         with self.lock:

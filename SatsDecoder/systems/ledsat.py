@@ -179,10 +179,7 @@ class LedsatImageReceiver(ImageReceiver):
         img = self.get_image(force_new, large=large, t=t)
 
         with img.lock:
-            if soi:
-                img.has_soi = soi
-            if off < img.first_data_offset:
-                img.first_data_offset = off
+            img.has_soi |= soi
 
             img.push_data(off, data.data)
             if b'\xff\xd9' in data.data:

@@ -94,8 +94,6 @@ class MarinaImageReceiver(ImageReceiver):
                     x = img_general.parse(hdr.data)
 
                 img.push_data(x.off, x.data)
-                if x.off < img.first_data_offset:
-                    img.first_data_offset = x.off
 
         else:
             return

@@ -82,8 +82,6 @@ class Gardens02ImageReceiver(ImageReceiver):
         with img.lock:
             img.has_soi ^= soi
             off = p_num * self.PKT_SZ
-            if off < img.first_data_offset:
-                img.first_data_offset = off
 
             img.push_data(off, pkt.data)
             if b'\xff\xd9' in pkt.data:

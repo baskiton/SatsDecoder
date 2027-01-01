@@ -1510,8 +1510,6 @@ class UspImageReceiver(ImageReceiver):
                 if not packet.offset and packet.data.startswith(b'\xff\xd8'):
                     img.has_soi = 1
                 img.push_data(packet.offset, packet.data[:data.size - 5])
-                if packet.offset < img.first_data_offset:
-                    img.first_data_offset = packet.offset
 
         elif data.message == FILETRANSFER_INIT:
             self.generate_fid(packet.file_name.partition('\0')[0], 1, t)
