@@ -47,28 +47,34 @@ class Image:
 
         return self.f
 
-    def rename(self, new_filename):
+    def _rename(self, new):
         self.close()
         old = self.fn
-        new_filename = self.fn.with_name(new_filename)
         for i in range(2):
             try:
-                self.fn.rename(new_filename)
+                self.fn.rename(new)
                 break
             except PermissionError as e:
                 if not (sys.platform == 'win32' and e.winerror == 32):
                     raise
-                shutil.copyfile(old, new_filename)
+                shutil.copyfile(old, new)
                 break
             except FileExistsError:
                 try:
-                    new_filename.unlink()
+                    new.unlink()
                 except IsADirectoryError:
-                    new_filename.rmdir()
+                    new.rmdir()
                 except FileNotFoundError:
                     pass
-        self.fn = new_filename
+        self.fn = new
         self.renamed = old
+
+    def resuff(self, suff):
+        if suff != self.fn.suffix:
+            self._rename(self.fn.with_suffix(suff))
+
+    def rename(self, new_filename):
+        self._rename(self.fn.with_name(new_filename))
 
     def rename_done(self):
         self.renamed = 0

@@ -6,6 +6,8 @@
 #  SPDX-License-Identifier: MIT
 
 
+import base64
+
 import construct
 
 from SatsDecoder.systems import ax25, common
@@ -15,7 +17,8 @@ __all__ = 'MarinaProtocol',
 
 proto_name = 'marina'
 
-# based on https://community.libre.space/t/marina-image-decoder-observation-14504799/15024
+# based on https://gitlab.com/spacemanic-public/satellites/marina/sm-ham-image-reconstruct
+# (old) based on https://community.libre.space/t/marina-image-decoder-observation-14504799/15024
 
 
 data_hdr = construct.Struct(
@@ -55,18 +58,24 @@ class MarinaImageReceiver(ImageReceiver):
     FULL_DATA_SZ = 142
 
     def __init__(self, outdir):
-        super().__init__(outdir, '.jpg')
+        super().__init__(outdir)
         self._fids = {}
+        self.chsz = {}
+
+    def clear(self):
+        super().clear()
+        self._fids = {}
+        self.chsz = {}
 
     def generate_fid(self, id_, force=0, t=None):
         if force or not (self.current_fid and self.merge_mode):
             self.current_fid = self._fids.get(id_)
             if not self.current_fid:
-                self.current_fid = f'Marina_{id_.hex()}_{self.strftime(t)}'
+                self.current_fid = f'Marina_{id_.hex() if isinstance(id_, bytes) else id_}_{self.strftime(t)}'
                 self._fids[id_] = self.current_fid
         return self.current_fid
 
-    def push_data(self, data, t=None, **kw):
+    def push_data_old(self, data, t=None, **kw):
         try:
             hdr = data_hdr.parse(data)
         except construct.StreamError:
@@ -99,6 +108,38 @@ class MarinaImageReceiver(ImageReceiver):
             return
         return 1
 
+    def push_data(self, data, t=None, **kw):
+        date, id_, pnum, ptot, b64 = data.split(b',', 4)
+        id_ = id_.decode('ascii')
+        pnum = int(pnum)
+        ptot = int(ptot)
+        data = base64.b64decode(b64.split(b'=')[0] + b'===')
+        chsz = self.chsz.get(id_)
+        if not chsz and pnum != ptot:
+            # assume that all packets have the same size
+            chsz = self.chsz[id_] = len(data)
+        if not chsz:
+            return
+        off = (pnum - 1) * chsz
+
+        img = self.get_image(id_=id_, t=t)
+        with img.lock:
+            img.push_data(off, data)
+            if pnum == 1:
+                if data.startswith(b'\xff\xd8'):
+                    has_soi = 1
+                    suff = '.jpg'
+                elif data.startswith(b'\x89PNG'):
+                    has_soi = 1
+                    suff = '.png'
+                else:
+                    return
+
+                img.has_soi |= has_soi
+                img.resuff(suff)
+
+        return 1
+
 
 class MarinaProtocol(common.Protocol):
 
@@ -111,9 +152,10 @@ class MarinaProtocol(common.Protocol):
         except construct.StreamError as e:
             frame = 0
 
-        if frame and frame.header.pid == 0xF0: #and ax25.get_sender_callsign(frame.header).startswith('OM9MAR'):
-            yield 'raw', ax25.get_sender_callsign(frame.header), frame.info
-        elif self.ir.push_data(bb, t):
-            yield 'img', 'Marina', (1, self.ir.cur_img)
-        else:
-            yield 'raw', 'Marina', bb[4:-4]
+        if frame:
+            ty, _, data = frame.info.partition(b',')
+            cs = ax25.get_sender_callsign(frame.header) or 'Marina'
+            if ty == b'IMG' and self.ir.push_data(data, t):
+                yield 'img', cs, (1, self.ir.cur_img)
+            else:
+                yield 'raw', cs, frame.info
